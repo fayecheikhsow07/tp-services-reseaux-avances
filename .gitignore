@@ -1,0 +1,5 @@
+id_*
+*.pem
+.vnc/
+passwd
+*.key
