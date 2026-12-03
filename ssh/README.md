@@ -91,3 +91,47 @@ ssh -i ~/.ssh/id_tp_ssh -o PasswordAuthentication=no ubuntu@10.97.0.87
 ![Connexion par clé, sans mot de passe](../img/ssh-07-sans-mdp.png)
 
 Le journal `/var/log/auth.log` du serveur confirme l'authentification : `Accepted publickey for ubuntu from 10.97.0.1`.
+
+## 4. Tunnel SSH (redirection de port locale)
+
+Un tunnel SSH fait transiter un autre protocole (HTTP, MySQL) à travers la connexion SSH
+chiffrée, sans exposer le service directement sur le réseau.
+
+### 4.1 Mise en place des services sur le serveur
+
+​```bash
+sudo apt install -y apache2 mariadb-server
+​```
+
+Apache écoute sur le port 80 et MariaDB sur `127.0.0.1:3306` (accessible
+uniquement en local).
+
+![Services installés sur le serveur](../img/ssh-08-apache.png)
+
+### 4.2 Tunnel vers le serveur web
+
+​```bash
+ssh -i ~/.ssh/id_tp_ssh -L 1024:127.0.0.1:80 ubuntu@10.97.0.87
+​```
+
+Le port 1024 du client est redirigé vers le port 80 du serveur. La page d'Apache
+est accessible sur `http://localhost:1024`.
+
+![Accès au serveur web via le tunnel](../img/ssh-09-tunnel-web.png)
+
+Dans le journal d'Apache, les requêtes arrivent de `127.0.0.1` : elles ont été
+transportées par le tunnel et ressortent localement sur le serveur.
+
+### 4.3 Tunnel vers la base de données
+
+​```bash
+ssh -i ~/.ssh/id_tp_ssh -N -L 3307:127.0.0.1:3306 ubuntu@10.97.0.87
+mysql -h 127.0.0.1 -P 3307 -u tp -p --skip-ssl tpdb -e "SELECT * FROM notes;"
+​```
+
+![Requête MariaDB via le tunnel](../img/ssh-10-tunnel-db.png)
+
+**Remarque :** le client MariaDB 11.8 exige TLS par défaut, alors que MariaDB 10.6 sur le serveur
+n'a pas de TLS configuré (erreur `SSL is required, but the server does not support it`).
+L'option `--skip-ssl` désactive TLS côté client : le trafic reste chiffré par le tunnel SSH.
+La base n'est pas exposée sur le réseau : seul le tunnel authentifié permet de la joindre.
