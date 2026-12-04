@@ -257,3 +257,33 @@ Dans le journal du proxy, les connexions proviennent désormais de `127.0.0.1` :
 sshd les retransmet en local.
 
 ![Journal du proxy](../img/novnc-07-log-proxy.png)
+
+## Étape 6 : stabilité du service (redémarrage)
+
+### Test 1 : sans configuration particulière
+
+Après `multipass restart server`, `vncserver -list` ne montre aucune session et `ss` n'affiche
+aucun port 5901 ni 6080 : VNC et noVNC ne sont pas des services système, ils ne redémarrent pas seuls.
+
+![Après redémarrage : aucun service actif](../img/novnc-08-reboot.png)
+
+### Test 2 : démarrage automatique avec systemd
+
+Deux unités sont créées dans `/etc/systemd/system/` :
+
+- `vncserver@.service` : lance `vncserver :%i -fg` avec l'utilisateur `ubuntu` (instance
+  `vncserver@1` pour l'affichage `:1`)
+- `novnc.service` : lance `novnc_proxy --listen localhost:6080 --vnc localhost:5901`,
+  avec `Requires=vncserver@1.service` pour démarrer après le serveur VNC
+
+​```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now vncserver@1 novnc
+​```
+
+![Services actifs](../img/novnc-09-services.png)
+
+Après un nouveau redémarrage, les deux services sont `active` sans intervention : l'accès noVNC via
+le tunnel SSH fonctionne immédiatement.
+
+![noVNC après redémarrage](../img/novnc-10-apres-reboot.png)
