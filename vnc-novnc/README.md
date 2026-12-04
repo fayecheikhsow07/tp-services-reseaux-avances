@@ -11,10 +11,10 @@
 
 ### 1. Mise à jour et installation
 
-​```bash
+```bash
 sudo apt update && sudo apt upgrade -y
 sudo apt install -y tigervnc-standalone-server xfce4 dbus-x11
-​```
+```
 
 Le serveur VNC utilisé est TigerVNC. L'environnement de bureau léger XFCE est installé
 car la VM n'a pas d'interface graphique. Le paquet `xfce4-goodies` n'a pas été installé
@@ -24,9 +24,9 @@ pour économiser de l'espace disque.
 
 ### 2. Initialisation du serveur
 
-​```bash
+```bash
 vncserver :1
-​```
+```
 
 Au premier lancement, un mot de passe VNC est demandé. L'affichage `:1` correspond au
 port TCP 5901 (5900 + numéro d'affichage).
@@ -39,11 +39,11 @@ port TCP 5901 (5900 + numéro d'affichage).
 Le serveur est arrêté (`vncserver -kill :1`), puis `xstartup` est configuré
 comme dans l'énoncé :
 
-​```bash
+```bash
 #!/bin/bash
 xrdb $HOME/.Xresources
 startxfce4 &
-​```
+```
 
 **Problème rencontré :** avec cette version (TigerVNC 1.12.0, Ubuntu 22.04), le serveur
 affiche `Session startup via '/home/ubuntu/.vnc/xstartup' cleanly exited too early (< 3
@@ -56,7 +56,7 @@ termine immédiatement. Le journal signale aussi l'absence de `~/.Xresources`.
 **Correction :** création du fichier `~/.Xresources`, suppression du `&` et utilisation de
 `exec` pour que `xstartup` reste actif tant que la session XFCE tourne.
 
-​```bash
+```bash
 touch ~/.Xresources
 cat > ~/.vnc/xstartup <<'EOF'
 #!/bin/bash
@@ -67,7 +67,7 @@ exec startxfce4
 EOF
 chmod +x ~/.vnc/xstartup
 vncserver :1
-​```
+```
 
 La session `:1` reste active (`vncserver -list`) et `ss` montre le port 5901 en écoute.
 
@@ -84,11 +84,11 @@ donc pas joignable directement depuis le réseau : il faudra soit l'option
 Par défaut, TigerVNC 1.12 n'écoute que sur `127.0.0.1:5901`. Pour autoriser la connexion
 depuis le client, le serveur est relancé avec l'option `-localhost no` :
 
-​```bash
+```bash
 vncserver -kill :1
 vncserver -localhost no :1
 ss -tlnp | grep 5901
-​```
+```
 
 Le port 5901 écoute désormais sur toutes les interfaces (`0.0.0.0:5901`).
 
@@ -98,10 +98,10 @@ Le port 5901 écoute désormais sur toutes les interfaces (`0.0.0.0:5901`).
 
 Le client utilisé est TigerVNC Viewer, installé sur le poste physique :
 
-​```bash
+```bash
 sudo apt install tigervnc-viewer
 xtigervncviewer 10.97.0.87:1
-​```
+```
 
 L'adresse `10.97.0.87:1` désigne le serveur et l'affichage `:1` (port 5901). Le mot de passe
 défini lors de l'initialisation est demandé.
@@ -133,10 +133,10 @@ est protégé à l'authentification, les données de la session ne sont pas chif
 
 Le serveur est relancé avec sa configuration par défaut (écoute locale) :
 
-​```bash
+```bash
 vncserver -kill :1
 vncserver :1
-​```
+```
 
 Sans tunnel, la connexion directe est refusée :
 
@@ -144,9 +144,9 @@ Sans tunnel, la connexion directe est refusée :
 
 ### 2. Création du tunnel SSH
 
-​```bash
+```bash
 ssh -i ~/.ssh/id_tp_ssh -L 5901:localhost:5901 ubuntu@10.97.0.87
-​```
+```
 
 Le port 5901 du client est redirigé, à travers la connexion SSH chiffrée, vers le port 5901 du serveur.
 
@@ -154,9 +154,9 @@ Le port 5901 du client est redirigé, à travers la connexion SSH chiffrée, ver
 
 ### 3. Connexion VNC via le tunnel
 
-​```bash
+```bash
 xtigervncviewer localhost:5901
-​```
+```
 
 Le client se connecte à `localhost:5901` et non à l'adresse du serveur :
 
@@ -188,11 +188,11 @@ ouvert sur le réseau.
 
 ## Étape 1 : installation de noVNC et de Websockify
 
-​```bash
+```bash
 sudo apt install -y git python3-pip
 cd /opt && sudo git clone https://github.com/novnc/noVNC.git
 sudo pip3 install websockify
-​```
+```
 
 noVNC fournit le client web (HTML/JavaScript). Websockify fait le pont entre les
 WebSockets du navigateur et le protocole TCP de VNC.
@@ -206,10 +206,10 @@ Le serveur TigerVNC est déjà installé et configuré (voir le TP VNC) : la ses
 
 ## Étape 3 : lancement de noVNC
 
-​```bash
+```bash
 cd /opt/noVNC
 ./utils/novnc_proxy --vnc localhost:5901
-​```
+```
 
 Le proxy écoute sur le port 6080 et retransmet vers `localhost:5901`. Il indique `No SSL/TLS
 support (no cert file)` : la connexion web n'est pas chiffrée.
@@ -231,9 +231,9 @@ serveur n'est pas chiffrée.
 
 ### 1. Proxy en écoute locale uniquement
 
-​```bash
+```bash
 ./utils/novnc_proxy --listen localhost:6080 --vnc localhost:5901
-​```
+```
 
 Le port 6080 n'est plus joignable directement depuis le réseau :
 
@@ -241,9 +241,9 @@ Le port 6080 n'est plus joignable directement depuis le réseau :
 
 ### 2. Création du tunnel
 
-​```bash
+```bash
 ssh -i ~/.ssh/id_tp_ssh -L 6080:localhost:6080 ubuntu@10.97.0.87
-​```
+```
 
 ![Création du tunnel](../img/novnc-05-tunnel.png)
 
@@ -276,10 +276,10 @@ Deux unités sont créées dans `/etc/systemd/system/` :
 - `novnc.service` : lance `novnc_proxy --listen localhost:6080 --vnc localhost:5901`,
   avec `Requires=vncserver@1.service` pour démarrer après le serveur VNC
 
-​```bash
+```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now vncserver@1 novnc
-​```
+```
 
 ![Services actifs](../img/novnc-09-services.png)
 

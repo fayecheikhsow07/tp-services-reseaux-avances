@@ -11,12 +11,12 @@
 
 Sur le serveur :
 
-​```bash
+```bash
 sudo apt update
 sudo apt install openssh-server
 sudo systemctl enable ssh
 sudo systemctl start ssh
-​```
+```
 
 Le paquet `openssh-server` (version 1:8.9p1-3ubuntu0.18) était déjà installé
 dans l'image de la VM. Le service est actif (`active (running)`) et activé au démarrage.
@@ -32,9 +32,9 @@ dans l'image de la VM. Le service est actif (`active (running)`) et activé au d
 
 Depuis le poste client :
 
-​```bash
+```bash
 ssh ubuntu@10.97.0.87
-​```
+```
 
 À la première connexion, le client affiche l'empreinte (fingerprint) ED25519 du serveur
 et demande de la valider : c'est la vérification d'authenticité du serveur. Après
@@ -50,11 +50,11 @@ côté serveur montre une session ouverte depuis 10.97.0.1 (le client).
 
 ### 3.1 Génération d'une paire de clés sur le serveur (selon l'énoncé)
 
-​```bash
+```bash
 ssh-keygen -t ed25519
 ls -a ~/.ssh
 cat ~/.ssh/id_ed25519.pub
-​```
+```
 
 La commande crée `id_ed25519` (clé privée) et `id_ed25519.pub` (clé publique) dans `~/.ssh`.
 
@@ -62,9 +62,9 @@ La commande crée `id_ed25519` (clé privée) et `id_ed25519.pub` (clé publique
 
 La clé publique est copiée vers le client avec `scp` :
 
-​```bash
+```bash
 scp ~/.ssh/id_ed25519.pub faye-cheikh-sow@10.97.0.1:/home/faye-cheikh-sow/
-​```
+```
 
 ![Copie de la clé publique vers le client](../img/ssh-05-scp.png)
 
@@ -75,18 +75,18 @@ listées dans son propre `~/.ssh/authorized_keys`.
 
 La paire de clés est générée sur le **client**, puis la clé publique est installée sur le **serveur** :
 
-​```bash
+```bash
 ssh-keygen -t ed25519 -f ~/.ssh/id_tp_ssh -C "tp-ssh"
 ssh-copy-id -i ~/.ssh/id_tp_ssh.pub ubuntu@10.97.0.87
-​```
+```
 
 ![Génération de la clé client et ssh-copy-id](../img/ssh-06-copy-id.png)
 
 Test de connexion sans mot de passe (`PasswordAuthentication=no` impose l'usage de la clé) :
 
-​```bash
+```bash
 ssh -i ~/.ssh/id_tp_ssh -o PasswordAuthentication=no ubuntu@10.97.0.87
-​```
+```
 
 ![Connexion par clé, sans mot de passe](../img/ssh-07-sans-mdp.png)
 
@@ -99,9 +99,9 @@ chiffrée, sans exposer le service directement sur le réseau.
 
 ### 4.1 Mise en place des services sur le serveur
 
-​```bash
+```bash
 sudo apt install -y apache2 mariadb-server
-​```
+```
 
 Apache écoute sur le port 80 et MariaDB sur `127.0.0.1:3306` (accessible
 uniquement en local).
@@ -110,9 +110,9 @@ uniquement en local).
 
 ### 4.2 Tunnel vers le serveur web
 
-​```bash
+```bash
 ssh -i ~/.ssh/id_tp_ssh -L 1024:127.0.0.1:80 ubuntu@10.97.0.87
-​```
+```
 
 Le port 1024 du client est redirigé vers le port 80 du serveur. La page d'Apache
 est accessible sur `http://localhost:1024`.
@@ -124,10 +124,10 @@ transportées par le tunnel et ressortent localement sur le serveur.
 
 ### 4.3 Tunnel vers la base de données
 
-​```bash
+```bash
 ssh -i ~/.ssh/id_tp_ssh -N -L 3307:127.0.0.1:3306 ubuntu@10.97.0.87
 mysql -h 127.0.0.1 -P 3307 -u tp -p --skip-ssl tpdb -e "SELECT * FROM notes;"
-​```
+```
 
 ![Requête MariaDB via le tunnel](../img/ssh-10-tunnel-db.png)
 

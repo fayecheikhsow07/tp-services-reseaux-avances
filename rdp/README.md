@@ -17,10 +17,10 @@ sont identiques.
 
 ## Serveur : installation de xrdp
 
-​```bash
+```bash
 sudo apt install -y xrdp
 sudo systemctl enable --now xrdp
-​```
+```
 
 Le service écoute sur le port TCP 3389. Le pare-feu `ufw` est inactif : aucune règle à ajouter
 (l'équivalent des règles « Bureau à distance » du pare-feu Windows).
@@ -32,11 +32,11 @@ Le service écoute sur le port TCP 3389. Le pare-feu `ufw` est inactif : aucune 
 Un compte `rdpuser` est créé pour les connexions RDP, avec XFCE comme session
 (équivalent de « Sélectionner les utilisateurs pouvant utiliser le Bureau à distance ») :
 
-​```bash
+```bash
 sudo adduser --gecos "" rdpuser
 echo xfce4-session | sudo tee /home/rdpuser/.xsession
 sudo adduser xrdp ssl-cert
-​```
+```
 
 ![Création de l'utilisateur](../img/rdp-02-utilisateur.png)
 
