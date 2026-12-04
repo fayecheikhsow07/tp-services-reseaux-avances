@@ -121,3 +121,54 @@ Côté serveur, `ss -tnp` montre la connexion établie depuis le client (`10.97.
 
 **Limite de sécurité :** ici le trafic VNC n'est pas chiffré (seule l'authentification
 par mot de passe est utilisée). La partie 3 utilise un tunnel SSH pour sécuriser la connexion.
+
+## Partie 3 : sécurisation de la connexion VNC avec un tunnel SSH
+
+### Constat : le trafic de la partie 2 n'est pas chiffré
+
+Le journal du client TigerVNC indique `Choosing security type VncAuth (2)` : seul le mot de passe
+est protégé à l'authentification, les données de la session ne sont pas chiffrées.
+
+### 1. Fermeture du port VNC
+
+Le serveur est relancé avec sa configuration par défaut (écoute locale) :
+
+​```bash
+vncserver -kill :1
+vncserver :1
+​```
+
+Sans tunnel, la connexion directe est refusée :
+
+![Accès direct refusé](../img/vnc-09-acces-direct-refuse.png)
+
+### 2. Création du tunnel SSH
+
+​```bash
+ssh -i ~/.ssh/id_tp_ssh -L 5901:localhost:5901 ubuntu@10.97.0.87
+​```
+
+Le port 5901 du client est redirigé, à travers la connexion SSH chiffrée, vers le port 5901 du serveur.
+
+![Création du tunnel](../img/vnc-10-tunnel.png)
+
+### 3. Connexion VNC via le tunnel
+
+​```bash
+xtigervncviewer localhost:5901
+​```
+
+Le client se connecte à `localhost:5901` et non à l'adresse du serveur :
+
+![Bureau distant via le tunnel](../img/vnc-11-bureau-tunnel.png)
+
+### 4. Vérification
+
+Côté serveur, la connexion VNC provient de `127.0.0.1` (sshd la retransmet en local) et non
+plus de l'adresse du client. Côté client, la seule connexion vers le serveur utilise le port 22.
+Le journal `auth.log` du serveur confirme la session SSH.
+
+![Vérification du passage par SSH](../img/vnc-12-verification.png)
+
+**Conclusion :** le tunnel chiffre tout le trafic VNC et permet de ne laisser aucun port VNC
+ouvert sur le réseau.
