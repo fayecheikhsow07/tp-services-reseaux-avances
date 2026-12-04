@@ -220,3 +220,40 @@ Depuis le navigateur du poste client : `http://10.97.0.87:6080/vnc.html`, puis *
 et saisie du mot de passe VNC.
 
 ![Accès au bureau distant dans le navigateur](../img/novnc-03-navigateur.png)
+
+## Étape 5 : sécurisation avec un tunnel SSH
+
+### Constat
+
+Le proxy noVNC lancé à l'étape 3 écoute sur toutes les interfaces et affiche
+`Plain non-SSL (ws://) WebSocket connection` : la connexion entre le navigateur et le
+serveur n'est pas chiffrée.
+
+### 1. Proxy en écoute locale uniquement
+
+​```bash
+./utils/novnc_proxy --listen localhost:6080 --vnc localhost:5901
+​```
+
+Le port 6080 n'est plus joignable directement depuis le réseau :
+
+![Accès direct refusé](../img/novnc-04-acces-direct-refuse.png)
+
+### 2. Création du tunnel
+
+​```bash
+ssh -i ~/.ssh/id_tp_ssh -L 6080:localhost:6080 ubuntu@10.97.0.87
+​```
+
+![Création du tunnel](../img/novnc-05-tunnel.png)
+
+### 3. Accès via le tunnel
+
+Le navigateur accède à `http://localhost:6080/vnc.html`. Le trafic traverse le tunnel SSH chiffré.
+
+![noVNC via le tunnel](../img/novnc-06-navigateur-tunnel.png)
+
+Dans le journal du proxy, les connexions proviennent désormais de `127.0.0.1` :
+sshd les retransmet en local.
+
+![Journal du proxy](../img/novnc-07-log-proxy.png)
