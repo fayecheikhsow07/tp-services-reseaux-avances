@@ -181,3 +181,42 @@ Le client se connecte à `localhost:5901` et non à l'adresse du serveur :
 
 **Conclusion :** le tunnel chiffre tout le trafic VNC et permet de ne laisser aucun port VNC
 ouvert sur le réseau.
+
+# TP noVNC : accès VNC depuis un navigateur web
+
+**Objectif :** accéder au serveur VNC depuis un navigateur, sans installer de client.
+
+## Étape 1 : installation de noVNC et de Websockify
+
+​```bash
+sudo apt install -y git python3-pip
+cd /opt && sudo git clone https://github.com/novnc/noVNC.git
+sudo pip3 install websockify
+​```
+
+noVNC fournit le client web (HTML/JavaScript). Websockify fait le pont entre les
+WebSockets du navigateur et le protocole TCP de VNC.
+
+![Installation de noVNC et Websockify](../img/novnc-01-install.png)
+
+## Étape 2 : serveur VNC
+
+Le serveur TigerVNC est déjà installé et configuré (voir le TP VNC) : la session `:1`
+écoute sur `localhost:5901`.
+
+## Étape 3 : lancement de noVNC
+
+​```bash
+cd /opt/noVNC
+./utils/novnc_proxy --vnc localhost:5901
+​```
+
+Le proxy écoute sur le port 6080 et retransmet vers `localhost:5901`. Il indique `No SSL/TLS
+support (no cert file)` : la connexion web n'est pas chiffrée.
+
+![Lancement du proxy noVNC](../img/novnc-02-proxy.png)
+
+Depuis le navigateur du poste client : `http://10.97.0.87:6080/vnc.html`, puis **Connecter**
+et saisie du mot de passe VNC.
+
+![Accès au bureau distant dans le navigateur](../img/novnc-03-navigateur.png)
