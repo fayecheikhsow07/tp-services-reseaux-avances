@@ -164,11 +164,20 @@ Le client se connecte à `localhost:5901` et non à l'adresse du serveur :
 
 ### 4. Vérification
 
-Côté serveur, la connexion VNC provient de `127.0.0.1` (sshd la retransmet en local) et non
-plus de l'adresse du client. Côté client, la seule connexion vers le serveur utilise le port 22.
-Le journal `auth.log` du serveur confirme la session SSH.
+- **Client :** le journal du viewer indique `Connecté à l'hôte localhost par le port 5901` avec
+  `VncAuth(2)`. `ss -tnp` montre que le processus `ssh` (pid 837810) écoute sur
+  `127.0.0.1:5901` et que `xtigervncviewer` est connecté à lui. C'est ce processus
+  `ssh` qui ouvre l'unique flux vers `10.97.0.87:22` (port source 60320) portant le tunnel.
+- **Serveur :** la connexion vers `5901` provient du loopback (`[::1]`) : sshd la retransmet en
+  local. Le journal `auth.log` confirme la session SSH ouverte par le client.
 
-![Vérification du passage par SSH](../img/vnc-12-verification.png)
+![Vérification côté client et serveur](../img/vnc-12-verification.png)
+
+- **Capture réseau :** `tcpdump -i mpqemubrzone1 -nn 'host 10.97.0.87 and port 22'`
+  pendant l'utilisation du bureau distant ne montre que des paquets SSH (flux `10.97.0.1.60320`
+  ↔ `10.97.0.87.22`), dont le contenu est chiffré.
+
+![Capture tcpdump](../img/vnc-13-tcpdump.png)
 
 **Conclusion :** le tunnel chiffre tout le trafic VNC et permet de ne laisser aucun port VNC
 ouvert sur le réseau.
