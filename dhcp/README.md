@@ -21,9 +21,9 @@ du filtre `bootp` de Wireshark).
 
 ## 1. Installation
 
-​```bash
+```bash
 sudo apt install kea-dhcp4-server kea-admin
-​```
+```
 
 ![Installation de Kea](../img/dhcp-01-install.png)
 
@@ -31,9 +31,9 @@ sudo apt install kea-dhcp4-server kea-admin
 
 Un script crée le namespace, la paire `veth` et fixe la MAC du client :
 
-​```bash
+```bash
 sudo ~/dhcp-ns.sh
-​```
+```
 
 ![Réseau du client simulé](../img/dhcp-02-reseau-client.png)
 
@@ -47,10 +47,10 @@ domaine) et une réservation `08:00:27:aa:bb:cc` → `192.168.10.50`, hors du po
 
 ## 4. Validation et démarrage
 
-​```bash
+```bash
 sudo kea-dhcp4 -t /etc/kea/kea-dhcp4.conf
 sudo systemctl restart kea-dhcp4-server
-​```
+```
 
 ![Validation de la configuration](../img/dhcp-04-validation.png)
 
@@ -60,17 +60,17 @@ sudo systemctl restart kea-dhcp4-server
 La capture est lancée sur l'interface du serveur avec `tcpdump` (équivalent du filtre
 `bootp` de Wireshark) et enregistrée dans un fichier `.pcap` :
 
-​```bash
+```bash
 sudo tcpdump -i veth-srv -n -c 4 -w ~/dora.pcap 'port 67 or port 68'
-​```
+```
 
 ![Capture en cours](../img/dhcp-06-capture.png)
 
 Le client simulé demande ensuite une adresse :
 
-​```bash
+```bash
 sudo ip netns exec client dhclient -v veth-cli
-​```
+```
 
 ![Côté client](../img/dhcp-07-dhclient.png)
 
@@ -86,3 +86,23 @@ La lecture du fichier montre les quatre messages du cycle :
 | ACK      | 192.168.10.1 → client        | le serveur confirme, le bail commence    |
 
 Le client reçoit **192.168.10.50**, l'adresse réservée pour sa MAC, et non une adresse du pool.
+
+## 6. Vérification de la réservation
+
+**Trois cycles de libération et de nouvelle demande :** à chaque fois, le client reçoit
+`192.168.10.50`, l'adresse réservée pour sa MAC.
+
+![Trois renouvellements successifs](../img/dhcp-09-renouvellements.png)
+
+Le fichier de baux de Kea confirme l'association MAC → adresse :
+
+![Baux enregistrés](../img/dhcp-10-baux-csv.png)
+
+**Contre-épreuve :** avec une autre adresse MAC (08:00:27:11:22:33), non réservée, le client reçoit une adresse du pool
+(`192.168.10.100` à `.200`). En remettant la MAC d'origine, il retrouve `192.168.10.50`.
+
+![Contre-épreuve avec une MAC non réservée](../img/dhcp-11-contre-epreuve.png)
+
+**Remarque :** `dhclient` affiche `Failed to set DNS configuration: Link 3 not known`. Son script
+essaie de configurer `systemd-resolved` pour une interface qui n'existe pas en dehors du namespace.
+Sans conséquence : le client a bien reçu son adresse et sa route.
