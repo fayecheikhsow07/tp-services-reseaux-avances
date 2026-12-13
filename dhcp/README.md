@@ -86,7 +86,7 @@ La lecture du fichier montre les quatre messages du cycle :
 | ACK      | 192.168.10.1 → client        | le serveur confirme, le bail commence    |
 
 Le client reçoit **192.168.10.50**, l'adresse réservée pour sa MAC, et non une adresse du pool.
-
+Le fichier dora.pcap est joint dans le dossier dhcp/
 ## 6. Vérification de la réservation
 
 **Trois cycles de libération et de nouvelle demande :** à chaque fois, le client reçoit
@@ -158,3 +158,79 @@ L'hôte est donné sous la forme `127.0.0.1` pour que la connexion passe par TCP
 Après `kea-dhcp4 -t` et le redémarrage, le client redemande une adresse. Le bail est lu directement dans la table :
 
 ![Bail dans la table lease4](../img/dhcp-15-lease-sql.png)
+
+## 8. API REST de contrôle
+
+La bibliothèque `libdhcp_lease_cmds.so` est fournie par le paquet `kea-common`. L'agent de
+contrôle (`kea-ctrl-agent`) reçoit les requêtes HTTP sur `127.0.0.1:8000` et les transmet à Kea
+par un socket UNIX. Contrairement à Kea 2.4 (cours), la version 2.0.2 installée n'impose pas
+de mot de passe pour l'API.
+
+![Bibliothèque lease_cmds](../img/dhcp-16-hooks.png)
+
+![Agent actif sur le port 8000](../img/dhcp-17-ctrl-agent.png)
+
+Deux blocs sont ajoutés à `kea-dhcp4.conf` : le socket de contrôle et le chargement du hook
+`lease_cmds`.
+
+![Configuration de l'API](../img/dhcp-18-config-api.png)
+
+Après `kea-dhcp4 -t` et le redémarrage, le socket `/run/kea/kea4-ctrl-socket` existe.
+
+![Validation et socket de contrôle](../img/dhcp-20-kea-api.png)
+
+**Premier essai : échec.** La requête `lease4-get-all` retournait :
+
+```
+"result": 1,
+"text": "unable to forward command to the dhcp4 service: No such file or directory.
+The server is likely to be offline"
+```
+
+Kea était pourtant actif et son socket existait. La configuration par défaut de l'agent
+(`/etc/kea/kea-ctrl-agent.conf`) pointait vers l'ancien chemin `/tmp/kea4-ctrl-socket` :
+
+```bash
+sudo sed -i 's#"/tmp/kea4-ctrl-socket"#"/run/kea/kea4-ctrl-socket"#' /etc/kea/kea-ctrl-agent.conf
+sudo systemctl restart kea-ctrl-agent
+```
+
+**Requête réussie :**
+
+```bash
+curl -s -X POST -H "Content-Type: application/json" \
+  -d '{"command":"lease4-get-all","service":["dhcp4"]}' http://127.0.0.1:8000/ | python3 -m json.tool
+```
+
+![Réponse de l'API](../img/dhcp-21-lease4-get-all.png)
+
+`"result": 0` indique le succès. Le bail de `192.168.10.50` (MAC `08:00:27:aa:bb:cc`,
+`serveur-impression`) est renvoyé depuis la base MariaDB : le backend a bien basculé.
+
+## 9. Difficultés rencontrées
+
+| Problème                                                                        | Cause                                                                  | Solution   |
+|---------------------------------------------------------------------------------|------------------------------------------------------------------------|-------------|
+| La VM ne démarrait plus (`No route to host`, `dnsmasq: Address already in use`) | Le service `dnsmasq` de mon poste occupait déjà le port 53 sur les ponts de Multipass | Arrêt temporaire du service `dnsmasq` de l'hôte, puis redémarrage de Multipass et de la VM |
+| `interface 'veth-srv' doesn't exist` au démarrage de Kea                        | Après le redémarrage de la VM, le namespace et la paire `veth` n'existent plus (objets non persistants) | Relancer `dhcp-ns.sh` avant Kea |
+| `unable to forward command to the dhcp4 service`                                | L'agent cherchait le socket dans `/tmp/`, Kea le crée dans `/run/kea/` | Correction du chemin dans `kea-ctrl-agent.conf` |
+| `Failed to set DNS configuration: Link 3 not known` avec `dhclient`             | Son script configure `systemd-resolved` pour une interface absente hors du namespace | Sans conséquence : l'adresse et la route sont bien appliquées |
+
+L'échec de Kea après le redémarrage est visible dans le journal :
+
+![Échec de Kea après redémarrage](../img/dhcp-19-redemarrage.png)
+
+## 10. Conclusion
+
+| Objectif du TP                                                            | Réalisé         |
+|---------------------------------------------------------------------------|-----------------|
+| Installer Kea, configurer un sous-réseau avec pool et réservation par MAC | Sections 1 à 3  |
+| Valider la syntaxe (`kea-dhcp4 -t`) et redémarrer le service              | Section 4       |
+| Observer le cycle DORA (avec `tcpdump` au lieu de Wireshark)              | Section 5       |
+| Vérifier que la MAC réservée reçoit toujours la même adresse              | Section 6       |
+| Basculer vers MySQL et interroger les baux via l'API (`lease4-get-all`)   | Sections 7 et 8 |
+
+Kea distribue les adresses du sous-réseau `192.168.10.0/24`, le client dont la MAC est
+réservée reçoit toujours `192.168.10.50`, les baux sont stockés dans MariaDB et interrogeables
+en SQL comme par l'API REST. Le client est simulé par un namespace réseau : les échanges DHCP
+sont réels, mais ils ne touchent pas le réseau de la maison.

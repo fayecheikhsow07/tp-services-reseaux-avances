@@ -19,6 +19,7 @@ Dr GUEYE. Étudiant : Faye Cheikh Sow.
 | SSH (serveur, clés, tunnels web et base de données) | [ssh/](ssh/README.md) | Réalisé |
 | VNC et noVNC (installation, tunnel SSH, services systemd) | [vnc-novnc/](vnc-novnc/README.md) | Réalisé |
 | RDP | [rdp/](rdp/README.md) | Partiel : parties Windows non réalisées |
+| DHCP (Kea, réservation par MAC, MariaDB, API REST) | [dhcp/](dhcp/README.md) | Réalisé, client simulé par un namespace |
 
 ## Adaptations et limites
 
