@@ -3,3 +3,5 @@ id_*
 .vnc/
 passwd
 *.key
+build/
+pdf/

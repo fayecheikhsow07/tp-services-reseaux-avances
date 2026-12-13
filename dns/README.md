@@ -1,6 +1,6 @@
-# TP DNS : BIND9, z  ones directe et inverse, secondaire, sécurisation
+# TP DNS : BIND9, zones directe et inverse, secondaire, sécurisation
 
-**Domaine :** `groupeX.lab` · **Réseau :** `192.168.X.0/24`
+**Domaine :** `groupe30.lab` · **Réseau :** `192.168.30.0/24`
 
 ## Environnement et adaptation
 
@@ -66,3 +66,39 @@ La même requête est lancée deux fois depuis `srv-web` :
 Une requête dont l'adresse source est hors du LAN est refusée (`REFUSED`) :
 
 ![Requête refusée par l'ACL](../img/dns-06-acl-refused.png)
+
+## 3. Zone directe `groupe30.lab`
+
+`client1` reçoit provisoirement l'adresse 192.168.30.50 et utilise `ns1` comme résolveur
+(`/etc/netns/client1/resolv.conf`). L'adresse définitive viendra de Kea à la partie 4.
+
+### Fichier de zone
+
+| Type  | Nom                             | Valeur                                           | Rôle                                     |
+|-----------------------------------------|--------------------------------------------------|------------------------------------------|
+| SOA   | `@`                             | `ns1.groupe30.lab.` / `hostmaster.groupe30.lab.` | identité de la zone, serial `2026121301` |
+| NS    | `@`                             | `ns1`, `ns2`                                     | serveurs faisant autorité                |
+| A     | `ns1`, `ns2`, `dhcp`, `srv-web` | 192.168.30.10, .11, .5, .20                      | machines fixes                           |
+| CNAME | `ssh`, `novnc`                  | `srv-web.groupe30.lab.`                          | alias de service                         |
+| MX    | `@`                             | `10 srv-web.groupe30.lab.`                       | serveur de courrier                      |
+| TXT   | `@`                             | `"v=spf1 mx -all"`                               | politique SPF                            |
+
+`client1` n'a pas d'enregistrement A : son adresse est dynamique (DHCP).
+Les durées du SOA sont courtes (refresh 3600 s, retry 600 s) pour que la propagation vers le
+secondaire soit visible à la partie 5.
+
+![Fichier de zone](../img/dns-07-zone.png)
+
+La zone est déclarée dans `named.conf.local` (`type primary`).
+
+### Validation
+
+![named-checkzone et rechargement](../img/dns-08-checkzone.png)
+
+### Tests avec `dig` depuis client1
+
+Le drapeau `aa` prouve que `ns1` fait autorité pour la zone :
+
+![Réponse avec drapeau aa](../img/dns-09-dig-aa.png)
+
+![Tous les enregistrements](../img/dns-10-dig-records.png)
