@@ -106,3 +106,55 @@ Le fichier de baux de Kea confirme l'association MAC → adresse :
 **Remarque :** `dhclient` affiche `Failed to set DNS configuration: Link 3 not known`. Son script
 essaie de configurer `systemd-resolved` pour une interface qui n'existe pas en dehors du namespace.
 Sans conséquence : le client a bien reçu son adresse et sa route.
+
+## 7. Basculement du stockage des baux vers MariaDB
+
+Par défaut, Kea enregistre ses baux dans un fichier CSV (backend `memfile`). Ils sont stockés ici dans MariaDB, ce qui permet de les interroger en SQL et de les partager entre plusieurs serveurs.
+
+**Sécurité :** MariaDB reste en écoute sur `127.0.0.1:3306` uniquement : seul Kea, sur la même machine, y accède.
+
+### 7.1 Création de la base et de l'utilisateur
+
+```bash
+sudo mariadb <<'EOF'
+CREATE DATABASE kea;
+CREATE USER 'kea'@'localhost' IDENTIFIED BY 'PASSER123_EXEMPLE_LABORATOIRE';
+CREATE USER 'kea'@'127.0.0.1' IDENTIFIED BY 'PASSER123_EXEMPLE_LABORATOIRE';
+GRANT ALL PRIVILEGES ON kea.* TO 'kea'@'localhost';
+GRANT ALL PRIVILEGES ON kea.* TO 'kea'@'127.0.0.1';
+FLUSH PRIVILEGES;
+EOF
+```
+
+![Base et utilisateur](../img/dhcp-12-mariadb.png)
+
+### 7.2 Initialisation du schéma
+
+```bash
+kea-admin db-init mysql -u kea -p PASSER123_EXEMPLE_LABORATOIRE -n kea
+```
+
+La commande retourne `status code 0` et crée les tables, dont `lease4` qui contient les baux IPv4.
+
+![Initialisation du schéma](../img/dhcp-13-db-init.png)
+
+### 7.3 Configuration de Kea
+
+Le bloc `lease-database` de type `memfile` est remplacé par un bloc `mysql` :
+
+```json
+"lease-database": {
+  "type": "mysql", "name": "kea", "user": "kea",
+  "password": "PASSER123_EXEMPLE_LABORATOIRE", "host": "127.0.0.1", "port": 3306
+}
+```
+
+L'hôte est donné sous la forme `127.0.0.1` pour que la connexion passe par TCP et non par le socket local.
+
+![Configuration MySQL](../img/dhcp-14-config-mysql.png)
+
+### 7.4 Vérification
+
+Après `kea-dhcp4 -t` et le redémarrage, le client redemande une adresse. Le bail est lu directement dans la table :
+
+![Bail dans la table lease4](../img/dhcp-15-lease-sql.png)
