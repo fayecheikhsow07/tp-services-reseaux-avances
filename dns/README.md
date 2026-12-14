@@ -162,3 +162,39 @@ l'adresse de `client1` (192.168.30.50), la réponse est `NXDOMAIN` : le serveur 
 sur la zone mais aucun PTR n'existe pour cette adresse dynamique.
 
 ![Cohérence directe et inverse](../img/dns-17-coherence.png)
+
+## 6. Intégration de Kea
+
+Kea (le même logiciel que dans le TP DHCP) tourne dans le namespace `dhcp` (192.168.30.5)
+avec une configuration dédiée (`/etc/kea/kea-dhcp4-lab.conf`, service temporaire `lab-kea`) :
+
+| Option distribuée                    | Valeur                                   |
+|--------------------------------------|------------------------------------------|
+| Pool                                 | 192.168.30.100 à 192.168.30.200          |
+| Routeur (`routers`)                  | 192.168.30.1                             |
+| Serveurs DNS (`domain-name-servers`) | 192.168.30.10 (ns1), 192.168.30.11 (ns2) |
+| Domaine (`domain-name`)              | groupe30.lab                             |
+
+![Configuration et démarrage de Kea](../img/dns-18-kea-lab.png)
+
+### Demande d'adresse par client1
+
+`client1` perd son adresse provisoire et demande la sienne :
+
+![dhclient sur client1](../img/dns-19-dhclient.png)
+
+`client1` reçoit 192.168.30.100/24, la route par défaut, les deux serveurs DNS et le domaine
+`groupe30.lab`, comme le montre le fichier de bail de `dhclient` :
+
+![Options reçues](../img/dns-20-options-recues.png)
+
+**Remarque :** sur ce laboratoire, le script de `dhclient` ne met pas à jour le `resolv.conf` du
+namespace (il s'adresse au `systemd-resolved` de la VM : `Link ... not known`). Les options reçues
+(`domain-name-servers` et `domain-name`) ont donc été recopiées à la main dans
+`/etc/netns/client1/resolv.conf`, ce que fait normalement `dhclient-script`.
+
+### Test du nom court
+
+Avec `search groupe30.lab`, `ping srv-web` résout le nom court :
+
+![ping srv-web](../img/dns-21-ping-nom-court.png)
