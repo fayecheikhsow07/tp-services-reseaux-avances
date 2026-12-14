@@ -243,3 +243,60 @@ Avec `ns1` arrêté, l'interrogation de son adresse échoue (`connection refused
 sur `ns2`, deuxième serveur reçu par DHCP.
 
 ![Résolution avec ns1 arrêté](../img/dns-26-ns1-arrete.png)
+
+## 8. Sécurisation
+
+### 8.1 Transfert de zone protégé par une clé TSIG
+
+Une clé HMAC-SHA256 (`transfer-key`) est générée avec `tsig-keygen`. Elle est stockée dans
+`/etc/bind/transfer.key` (droits `640`, propriétaire `root:bind`) et incluse dans la configuration de
+`ns1` et de `ns2`. Le secret n'est pas montré dans ce rapport.
+
+![Clé TSIG et directives](../img/dns-27-cle-tsig.png)
+
+Sur `ns1`, `allow-transfer { key transfer-key; }` remplace l'autorisation par adresse IP.
+Tant que `ns2` ne connaît pas la clé, son transfert est refusé (`REFUSED` côté `ns2`, `denied` côté `ns1`) :
+
+![Transfert refusé sans clé](../img/dns-28-transfert-refuse.png)
+
+Sur `ns2`, la directive `server 192.168.30.10 { keys transfer-key; }` lui donne la clé : le
+transfert réussit et les journaux des deux serveurs indiquent `TSIG transfer-key`.
+
+![Transfert signé avec TSIG](../img/dns-29-transfert-tsig.png)
+
+Depuis `client1`, l'AXFR échoue sans clé, mais réussit avec la clé (`dig -k`) : la clé autorise
+son détenteur quelle que soit son adresse. Sa protection est donc essentielle.
+
+![AXFR sans et avec clé](../img/dns-30-axfr-cle.png)
+
+### 8.2 Version de BIND masquée
+
+Les directives `version none;` et `hostname none;` sont ajoutées dans `named.conf.options`. Avant, la requête
+`dig version.bind chaos txt` révélait la version exacte ; après, elle est refusée.
+
+![Version avant et après](../img/dns-31-version.png)
+
+### 8.3 Filtrage du port 53 (TCP et UDP)
+
+Le pare-feu `iptables` de chaque serveur n'accepte le port 53 (UDP et TCP) que depuis le réseau
+local 192.168.30.0/24 et abandonne le reste. Les connexions déjà établies, la boucle locale et l'ICMP sont
+autorisés.
+
+![Règles iptables](../img/dns-32-pare-feu.png)
+
+Une requête depuis une adresse source hors du LAN reçoit un délai dépassé, en UDP comme en TCP
+(les compteurs des règles `DROP` augmentent), alors que le LAN est servi normalement et que
+les transferts de zone continuent de fonctionner. La requête n'arrive même plus à `named`, alors
+qu'avec l'ACL seule (partie 2) elle était refusée par BIND : les deux protections se cumulent.
+
+![Tests de filtrage](../img/dns-33-test-filtrage.png)
+
+### 8.4 Analyse des journaux
+
+La journalisation des requêtes est activée temporairement (`rndc querylog on`), puis analysée avec
+`journalctl` : requêtes par client, noms les plus demandés et événements de sécurité.
+
+![Analyse des journaux](../img/dns-34-journaux.png)
+
+Les journaux montrent le transfert de zone refusé (AXFR sans clé) et le transfert accepté avec la clé
+TSIG, ce qui permet de détecter des tentatives d'exfiltration de la zone.
