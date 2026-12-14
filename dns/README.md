@@ -120,7 +120,7 @@ La connexion se fait avec le nom `ssh.groupe30.lab` :
 
 `ip -br a` dans la session montre uniquement l'adresse 192.168.30.20 : la connexion atterrit
 bien sur `srv-web`.
-
+L'empreinte du serveur est celle de la VM, car le sshd du namespace utilise les mêmes clés d'hôte.
 ### noVNC par nom
 
 Depuis `client1`, la page noVNC répond à `http://novnc.groupe30.lab:6080/vnc.html`
@@ -131,3 +131,34 @@ fenêtre). La résolution par `ns1` est donc prouvée par le test de `client1`, 
 qu'à afficher la page.
 
 ![noVNC par nom](../img/dns-13-novnc-par-nom.png)
+
+## 5. Zone inverse `30.168.192.in-addr.arpa`
+
+Pour le réseau 192.168.30.0/24, la zone inverse s'appelle `30.168.192.in-addr.arpa` (les trois
+premiers octets dans l'ordre inverse). Elle contient un enregistrement PTR par machine fixe : dans un
+PTR, seul le dernier octet est écrit à gauche. `client1`, dont l'adresse est dynamique, n'en a pas.
+
+| Dernier octet | PTR                     |
+|---------------|-------------------------|
+| 5             | `dhcp.groupe30.lab.`    |
+| 10            | `ns1.groupe30.lab.`     |
+| 11            | `ns2.groupe30.lab.`     |
+| 20            | `srv-web.groupe30.lab.` |
+
+![Zone inverse et déclaration](../img/dns-14-zone-inverse.png)
+
+### Validation
+
+![named-checkzone de la zone inverse](../img/dns-15-checkzone-inverse.png)
+
+### Tests avec `dig -x` depuis client1
+
+Le drapeau `aa` montre que `ns1` fait autorité pour la zone inverse :
+
+![dig -x](../img/dns-16-dig-x.png)
+
+Un aller-retour nom → adresse → nom retombe sur le même nom pour les quatre machines. Pour
+l'adresse de `client1` (192.168.30.50), la réponse est `NXDOMAIN` : le serveur fait autorité
+sur la zone mais aucun PTR n'existe pour cette adresse dynamique.
+
+![Cohérence directe et inverse](../img/dns-17-coherence.png)
