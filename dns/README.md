@@ -75,7 +75,7 @@ Une requête dont l'adresse source est hors du LAN est refusée (`REFUSED`) :
 ### Fichier de zone
 
 | Type  | Nom                             | Valeur                                           | Rôle                                     |
-|-----------------------------------------|--------------------------------------------------|------------------------------------------|
+|-------|---------------------------------|--------------------------------------------------|------------------------------------------|
 | SOA   | `@`                             | `ns1.groupe30.lab.` / `hostmaster.groupe30.lab.` | identité de la zone, serial `2026121301` |
 | NS    | `@`                             | `ns1`, `ns2`                                     | serveurs faisant autorité                |
 | A     | `ns1`, `ns2`, `dhcp`, `srv-web` | 192.168.30.10, .11, .5, .20                      | machines fixes                           |
@@ -102,3 +102,32 @@ Le drapeau `aa` prouve que `ns1` fait autorité pour la zone :
 ![Réponse avec drapeau aa](../img/dns-09-dig-aa.png)
 
 ![Tous les enregistrements](../img/dns-10-dig-records.png)
+
+## 4. Connexion par nom : SSH et noVNC
+
+Trois services sont lancés dans le namespace `srv-web` avec `systemd-run` (propriété
+`NetworkNamespacePath`) : un serveur SSH, une session VNC (affichage `:2`) et le proxy noVNC
+(port 6080). Ils héritent des configurations des TP précédents.
+
+![Services de srv-web](../img/dns-11-services-srvweb.png)
+
+### SSH par nom
+
+Depuis `client1`, les alias `ssh` et `novnc` résolvent vers `srv-web` (192.168.30.20).
+La connexion se fait avec le nom `ssh.groupe30.lab` :
+
+![Connexion SSH par nom](../img/dns-12-ssh-par-nom.png)
+
+`ip -br a` dans la session montre uniquement l'adresse 192.168.30.20 : la connexion atterrit
+bien sur `srv-web`.
+
+### noVNC par nom
+
+Depuis `client1`, la page noVNC répond à `http://novnc.groupe30.lab:6080/vnc.html`
+(`HTTP/1.1 200 OK`). Pour l'affichage dans le navigateur de mon poste, un tunnel SSH
+(`ssh -L 6080:192.168.30.20:6080`) relie mon poste à `srv-web`, et le navigateur traduit
+`novnc.groupe30.lab` vers ce tunnel (règle `--host-resolver-rules` limitée à cette
+fenêtre). La résolution par `ns1` est donc prouvée par le test de `client1`, et le tunnel ne sert
+qu'à afficher la page.
+
+![noVNC par nom](../img/dns-13-novnc-par-nom.png)
