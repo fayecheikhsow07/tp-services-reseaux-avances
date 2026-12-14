@@ -198,3 +198,48 @@ namespace (il s'adresse au `systemd-resolved` de la VM : `Link ... not known`). 
 Avec `search groupe30.lab`, `ping srv-web` résout le nom court :
 
 ![ping srv-web](../img/dns-21-ping-nom-court.png)
+
+## 7. Serveur secondaire ns2
+
+### Configuration
+
+| Machine          | Zone                      | Directives                                                                          |
+|------------------|---------------------------|-------------------------------------------------------------------------------------|
+| ns1 (primaire)   | `groupe30.lab` et inverse | `notify yes`, `also-notify { 192.168.30.11; }`, `allow-transfer { 192.168.30.11; }` |
+| ns2 (secondaire) | idem                      | `type secondary`, `primaries { 192.168.30.10; }`, `allow-transfer { none; }`        |
+
+`ns2` garde la récursivité et les redirecteurs de `ns1`, car Kea le distribue aussi comme
+serveur DNS. Ses fichiers de zone sont enregistrés dans `/var/cache/bind/ns2/`.
+
+![Configuration du primaire et du secondaire](../img/dns-22-config-secondaire.png)
+
+### Transfert initial
+
+Au démarrage, `ns2` obtient les deux zones par transfert depuis `ns1` (serial 2026121301).
+Les deux serveurs ont le même serial et `ns2` répond avec le drapeau `aa`.
+
+![Transfert initial](../img/dns-23-transfert-initial.png)
+
+### Propagation d'une modification
+
+Sur `ns1`, le serial passe à `2026121302` et l'enregistrement `test` est ajouté.
+`ns1` notifie `ns2`, qui transfère la zone : l'enregistrement est ensuite servi par `ns2`.
+
+![Propagation](../img/dns-24-propagation.png)
+
+Sans incrément du serial, le secondaire ne recopierait pas la zone.
+
+### Tentative d'AXFR
+
+`client1` ne peut pas transférer la zone (ni depuis `ns1`, ni depuis `ns2`) : le transfert est
+réservé à l'adresse de `ns2`, qui l'obtient sans problème.
+
+![AXFR refusé au client, autorisé à ns2](../img/dns-25-axfr.png)
+
+### Arrêt de ns1
+
+Avec `ns1` arrêté, l'interrogation de son adresse échoue (`connection refused`), mais
+`client1` continue de résoudre les noms de la zone et les noms extérieurs : le résolveur bascule
+sur `ns2`, deuxième serveur reçu par DHCP.
+
+![Résolution avec ns1 arrêté](../img/dns-26-ns1-arrete.png)
