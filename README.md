@@ -20,6 +20,7 @@ Dr GUEYE. Étudiant : Faye Cheikh Sow.
 | VNC et noVNC (installation, tunnel SSH, services systemd) | [vnc-novnc/](vnc-novnc/README.md) | Réalisé |
 | RDP | [rdp/](rdp/README.md) | Partiel : parties Windows non réalisées |
 | DHCP (Kea, réservation par MAC, MariaDB, API REST) | [dhcp/](dhcp/README.md) | Réalisé, client simulé par un namespace |
+| DNS (BIND9, zones directe et inverse, Kea, secondaire, TSIG, pare-feu) | [dns/](dns/README.md) | Réalisé, machines simulées par des namespaces |
 
 ## Adaptations et limites
 

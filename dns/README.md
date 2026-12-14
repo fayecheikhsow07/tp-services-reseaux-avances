@@ -272,7 +272,7 @@ son détenteur quelle que soit son adresse. Sa protection est donc essentielle.
 ### 8.2 Version de BIND masquée
 
 Les directives `version none;` et `hostname none;` sont ajoutées dans `named.conf.options`. Avant, la requête
-`dig version.bind chaos txt` révélait la version exacte ; après, elle est refusée.
+`dig version.bind chaos txt` révélait la version exacte ; après, elle ne renvoie plus aucune version (`status: NOERROR`, `ANSWER: 0`).
 
 ![Version avant et après](../img/dns-31-version.png)
 
@@ -300,3 +300,30 @@ La journalisation des requêtes est activée temporairement (`rndc querylog on`)
 
 Les journaux montrent le transfert de zone refusé (AXFR sans clé) et le transfert accepté avec la clé
 TSIG, ce qui permet de détecter des tentatives d'exfiltration de la zone.
+
+## 9. Difficultés rencontrées et observations
+
+| Observation | Cause | Conséquence / solution |
+|---|---|---|
+| `client1` ne recevait pas sa configuration DNS par `dhclient` | Le script de `dhclient` s'adresse au `systemd-resolved` de la VM (`Link ... not known`), pas au namespace | `resolv.conf` du namespace renseigné à la main avec les options reçues (section 6) |
+| Le journal de `ns1` indique `AXFR-style IXFR` lors de la propagation | Le fichier de zone a été modifié à la main, sans journal d'incréments : `ns1` envoie la zone entière | Sans effet : `ns2` reçoit bien le nouveau serial |
+| Avec `ns1` arrêté, `dig` affiche trois `connection refused` avant la réponse | Le résolveur de `client1` interroge `ns1` en premier, puis passe à `ns2` | La résolution aboutit toujours (machine éteinte : délai d'attente plus long) |
+| `dig version.bind chaos txt` ne renvoie plus rien après `version none;` | BIND répond sans enregistrement (`status: NOERROR`, `ANSWER: 0`) | La version n'est plus divulguée |
+
+**Limite :** les namespaces, les services lancés avec `systemd-run` (SSH, VNC, noVNC, Kea) et les
+règles `iptables` ne survivent pas à un redémarrage de la VM : le script `dns-lab.sh` et les commandes des
+sections 6, 7 et 8 doivent être rejoués.
+
+## 10. Conclusion
+
+| Partie du TP | Résultat |
+|---|---|
+| 1. Cache récursif | `Query time` de 203 ms puis 0 ms pour la même requête ; ACL limitée au LAN (`REFUSED` ailleurs) |
+| 2. Zone directe | SOA, NS, A, CNAME, MX et TXT validés avec `named-checkzone` et `dig` (drapeau `aa`) ; SSH et noVNC par nom |
+| 3. Zone inverse | PTR des quatre machines fixes ; aller-retour nom → adresse → nom cohérent |
+| 4. Intégration Kea | `client1` reçoit 192.168.30.100, les deux serveurs DNS et le domaine `groupe30.lab` ; `ping srv-web` en nom court |
+| 5. Secondaire | `ns2` copie les zones, `notify` propage le serial 2026121302, l'AXFR est refusé à `client1`, la résolution continue avec `ns1` arrêté |
+| 6. Sécurisation | transfert protégé par TSIG, version masquée, port 53 filtré (UDP et TCP), journaux analysés |
+
+Les cinq machines du TP sont simulées par des namespaces réseau d'une seule VM : les échanges DNS et DHCP sont
+réels, mais l'architecture reste celle d'un laboratoire, sans le réseau d'un binôme.
