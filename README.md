@@ -30,8 +30,10 @@ Dr GUEYE. Étudiant : Faye Cheikh Sow.
   physique (Ubuntu).
 - **Écarts avec les énoncés :** documentés dans chaque rapport (clé SSH générée sur le client,
   `xstartup` corrigé pour TigerVNC 1.12, option `--skip-ssl` pour le client MariaDB).
+- **DNS :** les cinq machines sont des namespaces d'une seule VM ; le binôme n'est pas simulé.
 
 ## Remarque sur les secrets
 
 Les mots de passe cités (`tp1234`, compte `rdpuser`) sont des mots de passe de labo sur une VM
 privée. Aucune clé privée n'est versionnée (voir `.gitignore`).
+Le secret de la clé TSIG n'est ni versionné ni affiché dans les rapports.
