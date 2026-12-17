@@ -1,7 +1,26 @@
+# Clés et certificats privés
 id_*
-*.pem
-.vnc/
-passwd
 *.key
+*.pem
+*.p12
+*.pfx
+.vnc/
+.passwd
 build/
 pdf/
+# Variables et secrets
+.env
+.env.*
+secrets/
+
+# Sauvegardes
+*.bak
+*.old
+*.backup
+
+# Clés privées SSH
+id_rsa
+id_ed25519
+
+# Sauvegardes de configurations contenant potentiellement des secrets
+*.conf.mysql

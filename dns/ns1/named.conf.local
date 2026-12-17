@@ -1,0 +1,15 @@
+zone "groupe30.lab" {
+    type primary;
+    file "/etc/bind/ns1/db.groupe30.lab";
+    notify yes;
+    also-notify { 192.168.30.11; };
+    allow-transfer { key transfer-key; };
+};
+
+zone "30.168.192.in-addr.arpa" {
+    type primary;
+    file "/etc/bind/ns1/db.192.168.30";
+    notify yes;
+    also-notify { 192.168.30.11; };
+    allow-transfer { key transfer-key; };
+};

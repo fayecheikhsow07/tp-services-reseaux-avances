@@ -1,0 +1,13 @@
+server 192.168.30.10 { keys transfer-key; };
+
+zone "groupe30.lab" {
+    type secondary;
+    primaries { 192.168.30.10; };
+    file "db.groupe30.lab";
+};
+
+zone "30.168.192.in-addr.arpa" {
+    type secondary;
+    primaries { 192.168.30.10; };
+    file "db.192.168.30";
+};

@@ -1,0 +1,15 @@
+$TTL 3600
+@       IN SOA  ns1.groupe30.lab. hostmaster.groupe30.lab. (
+                2026121301 ; serial (AAAAMMJJnn)
+                3600       ; refresh
+                600        ; retry
+                604800     ; expire
+                300 )      ; cache negatif
+;
+@       IN NS   ns1.groupe30.lab.
+@       IN NS   ns2.groupe30.lab.
+;
+5       IN PTR  dhcp.groupe30.lab.
+10      IN PTR  ns1.groupe30.lab.
+11      IN PTR  ns2.groupe30.lab.
+20      IN PTR  srv-web.groupe30.lab.

@@ -1,0 +1,22 @@
+acl "lan" { localhost; 192.168.30.0/24; };
+
+options {
+    directory "/var/cache/bind/ns2";
+    pid-file none;
+    lock-file none;
+    session-keyfile none;
+    version none;
+    hostname none;
+
+    listen-on { 127.0.0.1; 192.168.30.11; };
+    listen-on-v6 { none; };
+
+    allow-query { lan; };
+    allow-transfer { none; };
+    recursion yes;
+    allow-recursion { lan; };
+
+    forwarders { 1.1.1.1; 8.8.8.8; };
+    forward only;
+    dnssec-validation auto;
+};
